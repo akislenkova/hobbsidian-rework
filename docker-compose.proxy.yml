@@ -1,0 +1,30 @@
+# Optional overlay adding TLS termination via Caddy (automatic HTTPS from
+# Let's Encrypt). Layer it on top of the base compose file rather than
+# editing that file directly, so a plain local/LAN setup with no real
+# domain stays simple:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.proxy.yml up -d --build
+#
+# Requires HOBBSIDIAN_DOMAIN in .env (a bare hostname, e.g. vault.example.com
+# — no protocol) with DNS already pointing at this host, and BETTER_AUTH_URL
+# set to the matching https:// URL. See README.md's "Real deployment with
+# HTTPS" section.
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      HOBBSIDIAN_DOMAIN: ${HOBBSIDIAN_DOMAIN:?set HOBBSIDIAN_DOMAIN in .env to your real domain, e.g. vault.example.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  caddy_data:
+  caddy_config:

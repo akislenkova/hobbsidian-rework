@@ -32,7 +32,16 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "3000:3000"
+      # Bound to localhost only by default, same posture as `db` — a real
+      # deployment should sit this behind a reverse proxy (see
+      # docker-compose.proxy.yml) rather than expose it directly. Passkeys
+      # require a secure context (HTTPS, or plain `localhost`); this port
+      # alone is fine for that on the host machine itself, but reaching it
+      # from any other device needs TLS in front of it regardless.
+      # Set WEB_BIND_ADDRESS=0.0.0.0 to expose it directly if you really
+      # want to (e.g. quick LAN testing) — passkeys just won't work over
+      # plain HTTP from anywhere but localhost either way.
+      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_HOST_PORT:-3000}:3000"
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-hobbsidian}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-hobbsidian}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
