@@ -125,7 +125,7 @@ against `DATABASE_URL` pointed at your production database (see `.env.example`).
 ## Architecture
 
 - **`apps/web`** — Next.js App Router app: auth, vault/ACL logic, MCP+OAuth surface, DID-authenticated agent API.
-- **`packages/id`** (`@kya-os/id`) — standalone, open-sourced verifier-only passkey-bound DID library. Derives `did:key` identifiers from WebAuthn public keys and verifies assertions; never touches a private key.
+- **`packages/id`** (`@kya-os/id`) — verifier-only passkey-bound DID library, maintained as a workspace package in this repo. Derives `did:key` identifiers from WebAuthn public keys and verifies assertions; never touches a private key. MIT-licensed and self-contained — nothing stops it being extracted and reused elsewhere if that's ever useful again.
 - **Postgres** — all app data (users, vaults, file metadata, ACL grants, audit log, OAuth clients/tokens, registered agents).
 - **A Docker named volume** — actual markdown file *content*, keyed by a server-generated id, never a user-controlled path.
 
