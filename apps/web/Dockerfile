@@ -40,6 +40,15 @@ FROM base AS runner
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs
+# docker-compose.yml mounts a named volume at this exact path
+# (VAULT_STORAGE_DIR=/data/vault-files) — Docker seeds a *fresh* named
+# volume with whatever's already at that path in the image, ownership
+# included, on first mount. Without this, a brand new volume inherits root
+# ownership (Docker's default for an unseeded mount point) while the
+# app runs as the unprivileged `nextjs` user below, and every file upload
+# fails with EACCES. Caught by actually running the built image against a
+# fresh volume and trying to upload a file, not by anything short of that.
+RUN mkdir -p /data/vault-files && chown -R nextjs:nodejs /data/vault-files
 COPY --from=build /repo/apps/web/public ./apps/web/public
 COPY --from=build --chown=nextjs:nodejs /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=nextjs:nodejs /repo/apps/web/.next/static ./apps/web/.next/static
