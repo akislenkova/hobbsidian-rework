@@ -4,7 +4,7 @@ A vault you can share. Per-file ACLs for humans and AI agents — self-hosted.
 
 Upload markdown notes, share individual files with specific people (by email) or AI agents (by cryptographic identity), and optionally let MCP clients like Claude or Cursor connect directly to your vault. Deny-by-default: nothing is readable by anyone but you until you explicitly grant it.
 
-Built with Next.js, Better Auth (email/password + passkeys), Drizzle/Postgres, and [`@kya-os/id`](https://github.com/akislenkova/kya-os-id) for verifier-only passkey-bound DIDs.
+Built with Next.js, Better Auth (email/password + passkeys), Drizzle/Postgres, and the in-repo [`@kya-os/id`](./packages/id) workspace package for verifier-only passkey-bound DIDs.
 
 ## Contents
 
