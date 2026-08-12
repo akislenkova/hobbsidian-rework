@@ -78,10 +78,11 @@ If you'd rather front this with your own reverse proxy (nginx, Traefik, a cloud 
    ```bash
    cd apps/web
    # Point DATABASE_URL at your running Postgres (compose maps it to localhost:55432 by default)
-   npm run db:push
+   npm run db:migrate   # preferred — applies drizzle/0000 + 0001
+   # or: npm run db:push   # syncs schema.ts directly (fine for solo/dev)
    ```
 
-   Use **`db:push`**, not `db:migrate`, until a fresh reviewed migration is regenerated. The committed `drizzle/0000_*.sql` file is stale relative to the live `agent` table (`credential_id` / `public_key` / `counter`) and would leave the DID agent API broken.
+   Migration `0001_agent_did_credentials` upgrades the `agent` table for DID self-registration (`credential_id` / `public_key` / `counter`, nullable `registered_by_user_id`). Fresh installs need both `0000` and `0001`.
 
 2. Sign up at `/sign-up` (first/last name, email, password, optional avatar).
 3. Optionally add a passkey from your account for passwordless sign-in — recommended once you're on a real HTTPS domain, since it's phishing-resistant in a way passwords aren't.
@@ -127,10 +128,11 @@ Schema changes ship as Drizzle under `apps/web/drizzle/` / `src/db/schema.ts`; `
 
 ```bash
 cd apps/web
-npm run db:push
+npm run db:migrate
+# or: npm run db:push
 ```
 
-against `DATABASE_URL` pointed at your production database (see `.env.example`). Prefer **`db:push`** until the checked-in SQL migration is regenerated to match the current `agent` columns — see [First-time setup](#first-time-setup).
+against `DATABASE_URL` pointed at your production database (see `.env.example`).
 
 ## Architecture
 
@@ -147,7 +149,7 @@ Full build log, design decisions, and every bug found/fixed along the way: [`PRO
 - **No email delivery configured.** Email verification is disabled (`requireEmailVerification: false`); there's no password-reset-via-email flow. Fine for a small self-hosted deployment where you already know who's signing up.
 - **Open signup.** Anyone who can reach the URL can create an account.
 - **No "shared with me" web UI for human grantees.** MCP `list_files` does include ACL-shared files (with `access: "shared"`); the browser UI still only browses vaults you own.
-- **Stale checked-in SQL migration.** Use `db:push` against current schema until a new migration is generated and reviewed.
+- **Migration `0001` was hand-authored** (no `drizzle-kit generate` in the authoring environment). Prefer `db:migrate`; if you already used `db:push` on a DB that matches `schema.ts`, you may not need it. Re-run `npm run db:generate` on a machine with Node when you next change the schema so the snapshot stays honest.
 - **Single Postgres instance, no read replicas/HA.** This is a personal/small-team self-host target, not a multi-region production service.
 - **The bundled Caddy overlay is single-node.** For anything beyond one host, use your own load-balanced TLS termination instead.
 

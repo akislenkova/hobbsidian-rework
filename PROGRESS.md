@@ -13,7 +13,7 @@ npm run dev                       # http://localhost:3000
 
 Env vars already set in `apps/web/.env.local` (dev secrets, not for production — rotate `BETTER_AUTH_SECRET` and `POSTGRES_PASSWORD` before any real deploy). `.env.example` at repo root documents every var.
 
-If you need to re-apply schema changes: `npm run db:push` (prefer this until a fresh migration is regenerated — the committed `drizzle/0000_*.sql` is behind the live `agent` table columns).
+If you need to re-apply schema changes: `npm run db:migrate` (or `npm run db:push`). Migration `0001_agent_did_credentials` brings the `agent` table up to the DID self-registration columns.
 
 ## Done
 
