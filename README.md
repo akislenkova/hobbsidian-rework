@@ -93,17 +93,17 @@ Everything that matters lives in two Docker named volumes: `db_data` (Postgres) 
 ```bash
 # Backup
 docker compose exec -T db pg_dump -U hobbsidian hobbsidian > backup.sql
-docker run --rm -v outsource-hobbsidian_vault_files:/data -v "$PWD":/backup alpine \
+docker run --rm -v hobbsidian-rework_vault_files:/data -v "$PWD":/backup alpine \
   tar czf /backup/vault_files.tar.gz -C /data .
 
 # Restore (into fresh volumes)
 docker compose up -d db
 cat backup.sql | docker compose exec -T db psql -U hobbsidian hobbsidian
-docker run --rm -v outsource-hobbsidian_vault_files:/data -v "$PWD":/backup alpine \
+docker run --rm -v hobbsidian-rework_vault_files:/data -v "$PWD":/backup alpine \
   tar xzf /backup/vault_files.tar.gz -C /data
 ```
 
-Volume names are prefixed with the compose project name (`outsource-hobbsidian_` by default, i.e. the repo directory name) — check `docker volume ls` if yours differs.
+Volume names are prefixed with the compose project name (`hobbsidian-rework_` by default, i.e. the repo directory name) — check `docker volume ls` if yours differs.
 
 ## Updating
 

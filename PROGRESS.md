@@ -1,11 +1,11 @@
 # Hobbsidian self-host build — progress
 
-Self-hosted rebuild of h0bb5.dev: per-file ACL'd Obsidian-vault sharing for humans and AI agents. Next.js App Router + Better Auth + Drizzle/Postgres + streamdown, using the open-sourced `@kya-os/id` (verifier-only passkey-bound DIDs) at github.com/akislenkova/kya-os-id.
+Self-hosted rebuild of h0bb5.dev: per-file ACL'd Obsidian-vault sharing for humans and AI agents. Next.js App Router + Better Auth + Drizzle/Postgres + streamdown, using the in-repo `@kya-os/id` workspace package (verifier-only passkey-bound DIDs).
 
 ## How to run it
 
 ```bash
-cd /Users/annak/Downloads/outsource-hobbsidian
+cd /Users/annak/Downloads/hobbsidian-rework
 docker compose up -d db          # Postgres on host port 55432 (5432 was taken locally)
 cd apps/web
 npm run dev                       # http://localhost:3000
