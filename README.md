@@ -146,7 +146,7 @@ Full build log, design decisions, and every bug found/fixed along the way: [`PRO
 - **Rate limiting and the agent challenge store are in-memory and single-instance.** Fine for one container (the only supported topology here); don't run multiple replicas behind a load balancer without moving both to shared storage (Postgres or Redis) first.
 - **No email delivery configured.** Email verification is disabled (`requireEmailVerification: false`); there's no password-reset-via-email flow. Fine for a small self-hosted deployment where you already know who's signing up.
 - **Open signup.** Anyone who can reach the URL can create an account.
-- **MCP `list_files` is owner-vaults only.** Files shared with you via ACL are readable with `read_file` if you know the file id, but they are not listed by `list_files` yet. There is also no "shared with me" UI for human grantees.
+- **No "shared with me" web UI for human grantees.** MCP `list_files` does include ACL-shared files (with `access: "shared"`); the browser UI still only browses vaults you own.
 - **Stale checked-in SQL migration.** Use `db:push` against current schema until a new migration is generated and reviewed.
 - **Single Postgres instance, no read replicas/HA.** This is a personal/small-team self-host target, not a multi-region production service.
 - **The bundled Caddy overlay is single-node.** For anything beyond one host, use your own load-balanced TLS termination instead.

@@ -2,7 +2,7 @@ import { mcpHandler } from "@better-auth/oauth-provider";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { checkReadAccess, recordAudit } from "@/lib/vault/acl";
-import { listOwnedFilesForUser } from "@/lib/vault/queries";
+import { listAccessibleFilesForUser } from "@/lib/vault/queries";
 import { vaultFile } from "@/db/schema";
 import { readVaultFile } from "@/lib/vault/storage";
 import { eq } from "drizzle-orm";
@@ -17,9 +17,9 @@ const issuer = appUrl;
  * This endpoint authenticates via OAuth 2.1 bearer token (see the
  * oauth-provider plugin in src/lib/auth.ts), which identifies the *human*
  * who authorized the connecting MCP client (claude.ai, Cursor) — the
- * token's `sub` claim is that user's id. Access here is therefore
- * owner-equivalent: connecting your own Claude/Cursor to Hobbsidian lets it
- * read what you can read, same as browsing the site yourself.
+ * token's `sub` claim is that user's id. Access here is therefore what that
+ * human can read: owned vaults plus per-file ACL grants to their user id
+ * (same principal as browsing the site yourself for reads).
  *
  * This is deliberately a different mechanism from the DID-based `agent`
  * principal type in the ACL system (see src/lib/vault/acl.ts). That path is
@@ -55,12 +55,12 @@ const TOOLS = [
   {
     name: "list_files",
     description:
-      "List markdown files in vaults you own (path + file id). Does not include files shared with you via ACL — use read_file with a known file id for those; ACL is still enforced on read.",
+      "List markdown files you can read: vaults you own plus files shared with you via ACL. Each row is {id, path, access} where access is \"owner\" or \"shared\".",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "read_file",
-    description: "Read a markdown file's content by its file id (from list_files).",
+    description: "Read a markdown file's content by its file id (from list_files). ACL-enforced.",
     inputSchema: {
       type: "object",
       properties: { fileId: { type: "string", format: "uuid" } },
@@ -72,8 +72,8 @@ const TOOLS = [
 
 async function handleToolsCall(userId: string, name: string, args: Record<string, unknown> | undefined) {
   if (name === "list_files") {
-    const files = await listOwnedFilesForUser(userId);
-    const rows = files.map((f) => ({ id: f.id, path: f.path }));
+    const files = await listAccessibleFilesForUser(userId);
+    const rows = files.map((f) => ({ id: f.id, path: f.path, access: f.access }));
     return { content: [{ type: "text", text: JSON.stringify(rows) }] };
   }
 

@@ -34,6 +34,38 @@ export async function listOwnedFilesForUser(userId: string) {
     .orderBy(vaultFile.path);
 }
 
+/**
+ * Files the user can read: everything in vaults they own, plus any file with
+ * an explicit per-file ACL grant to their user id. Owned rows win if both
+ * somehow apply (owners don't need an ACL entry). Sorted by path.
+ */
+export async function listAccessibleFilesForUser(userId: string) {
+  const db = getDb();
+  const owned = await db
+    .select({ id: vaultFile.id, vaultId: vaultFile.vaultId, path: vaultFile.path })
+    .from(vaultFile)
+    .innerJoin(vault, eq(vaultFile.vaultId, vault.id))
+    .where(eq(vault.ownerId, userId));
+
+  const granted = await db
+    .select({ id: vaultFile.id, vaultId: vaultFile.vaultId, path: vaultFile.path })
+    .from(aclEntry)
+    .innerJoin(vaultFile, eq(aclEntry.fileId, vaultFile.id))
+    .where(and(eq(aclEntry.principalType, "user"), eq(aclEntry.userId, userId)));
+
+  const byId = new Map<
+    string,
+    { id: string; vaultId: string; path: string; access: "owner" | "shared" }
+  >();
+  for (const f of owned) {
+    byId.set(f.id, { ...f, access: "owner" });
+  }
+  for (const f of granted) {
+    if (!byId.has(f.id)) byId.set(f.id, { ...f, access: "shared" });
+  }
+  return [...byId.values()].sort((a, b) => a.path.localeCompare(b.path));
+}
+
 export async function getOwnedFile(fileId: string, userId: string) {
   const db = getDb();
   const [row] = await db
