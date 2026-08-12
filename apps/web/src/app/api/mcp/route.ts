@@ -54,7 +54,8 @@ function rpcError(id: string | number | null | undefined, code: number, message:
 const TOOLS = [
   {
     name: "list_files",
-    description: "List markdown files across all vaults you own or have been granted access to.",
+    description:
+      "List markdown files in vaults you own (path + file id). Does not include files shared with you via ACL — use read_file with a known file id for those; ACL is still enforced on read.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {

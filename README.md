@@ -73,10 +73,20 @@ If you'd rather front this with your own reverse proxy (nginx, Traefik, a cloud 
 
 ## First-time setup
 
-1. Sign up at `/sign-up` (first/last name, email, password, optional avatar).
-2. Optionally add a passkey from your account for passwordless sign-in — recommended once you're on a real HTTPS domain, since it's phishing-resistant in a way passwords aren't.
-3. Create a vault at `/vaults`, then upload individual `.md` files or drag in a whole exported Obsidian vault folder.
-4. Open a file and use the **Sharing** panel to grant a specific person (by email) or AI agent (by DID) read access. Nothing is shared by default.
+1. **Apply the database schema** (required once on a fresh Postgres — `docker compose up` does not do this for you):
+
+   ```bash
+   cd apps/web
+   # Point DATABASE_URL at your running Postgres (compose maps it to localhost:55432 by default)
+   npm run db:push
+   ```
+
+   Use **`db:push`**, not `db:migrate`, until a fresh reviewed migration is regenerated. The committed `drizzle/0000_*.sql` file is stale relative to the live `agent` table (`credential_id` / `public_key` / `counter`) and would leave the DID agent API broken.
+
+2. Sign up at `/sign-up` (first/last name, email, password, optional avatar).
+3. Optionally add a passkey from your account for passwordless sign-in — recommended once you're on a real HTTPS domain, since it's phishing-resistant in a way passwords aren't.
+4. Create a vault at `/vaults`, then upload individual `.md` files or drag in a whole exported Obsidian vault folder.
+5. Open a file and use the **Sharing** panel to grant a specific person (by email) or AI agent (by DID) read access. Nothing is shared by default.
 
 ## Connecting AI agents
 
@@ -113,14 +123,14 @@ docker compose build web
 docker compose up -d
 ```
 
-Schema changes ship as Drizzle migrations under `apps/web/drizzle/`; `docker compose up` doesn't run them automatically. Apply them with:
+Schema changes ship as Drizzle under `apps/web/drizzle/` / `src/db/schema.ts`; `docker compose up` doesn't apply them automatically. On a fresh or upgraded database, run:
 
 ```bash
 cd apps/web
-npm run db:push   # or db:migrate, for a reviewed migration file instead of a direct push
+npm run db:push
 ```
 
-against `DATABASE_URL` pointed at your production database (see `.env.example`).
+against `DATABASE_URL` pointed at your production database (see `.env.example`). Prefer **`db:push`** until the checked-in SQL migration is regenerated to match the current `agent` columns — see [First-time setup](#first-time-setup).
 
 ## Architecture
 
@@ -135,6 +145,9 @@ Full build log, design decisions, and every bug found/fixed along the way: [`PRO
 
 - **Rate limiting and the agent challenge store are in-memory and single-instance.** Fine for one container (the only supported topology here); don't run multiple replicas behind a load balancer without moving both to shared storage (Postgres or Redis) first.
 - **No email delivery configured.** Email verification is disabled (`requireEmailVerification: false`); there's no password-reset-via-email flow. Fine for a small self-hosted deployment where you already know who's signing up.
+- **Open signup.** Anyone who can reach the URL can create an account.
+- **MCP `list_files` is owner-vaults only.** Files shared with you via ACL are readable with `read_file` if you know the file id, but they are not listed by `list_files` yet. There is also no "shared with me" UI for human grantees.
+- **Stale checked-in SQL migration.** Use `db:push` against current schema until a new migration is generated and reviewed.
 - **Single Postgres instance, no read replicas/HA.** This is a personal/small-team self-host target, not a multi-region production service.
 - **The bundled Caddy overlay is single-node.** For anything beyond one host, use your own load-balanced TLS termination instead.
 
