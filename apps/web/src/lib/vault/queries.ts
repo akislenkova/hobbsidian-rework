@@ -1,4 +1,4 @@
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { vault, vaultFile, aclEntry, agent } from "@/db/schema";
 import { user as userTable } from "@/db/auth-schema";
@@ -76,6 +76,62 @@ export async function getOwnedFile(fileId: string, userId: string) {
     .limit(1);
   if (!row || row.ownerId !== userId) return null;
   return row.file;
+}
+
+/**
+ * File metadata if the user may read it (owner or ACL grant). `isOwner`
+ * drives UI (sharing panel is owner-only).
+ */
+export async function getReadableFile(fileId: string, userId: string) {
+  const db = getDb();
+  const [row] = await db
+    .select({ file: vaultFile, ownerId: vault.ownerId })
+    .from(vaultFile)
+    .innerJoin(vault, eq(vaultFile.vaultId, vault.id))
+    .where(eq(vaultFile.id, fileId))
+    .limit(1);
+  if (!row) return null;
+  if (row.ownerId === userId) return { file: row.file, isOwner: true as const };
+
+  const [grant] = await db
+    .select({ id: aclEntry.id })
+    .from(aclEntry)
+    .where(
+      and(
+        eq(aclEntry.fileId, fileId),
+        eq(aclEntry.principalType, "user"),
+        eq(aclEntry.userId, userId),
+      ),
+    )
+    .limit(1);
+  if (!grant) return null;
+  return { file: row.file, isOwner: false as const };
+}
+
+/** Files shared with this user via ACL (excludes files they own). */
+export async function listSharedFilesForUser(userId: string) {
+  const db = getDb();
+  return db
+    .select({
+      id: vaultFile.id,
+      vaultId: vaultFile.vaultId,
+      path: vaultFile.path,
+      title: vaultFile.title,
+      vaultName: vault.name,
+      ownerEmail: userTable.email,
+    })
+    .from(aclEntry)
+    .innerJoin(vaultFile, eq(aclEntry.fileId, vaultFile.id))
+    .innerJoin(vault, eq(vaultFile.vaultId, vault.id))
+    .innerJoin(userTable, eq(vault.ownerId, userTable.id))
+    .where(
+      and(
+        eq(aclEntry.principalType, "user"),
+        eq(aclEntry.userId, userId),
+        ne(vault.ownerId, userId),
+      ),
+    )
+    .orderBy(vaultFile.path);
 }
 
 export async function listAclEntriesForFile(fileId: string) {

@@ -87,7 +87,7 @@ If you'd rather front this with your own reverse proxy (nginx, Traefik, a cloud 
 2. Sign up at `/sign-up` (first/last name, email, password, optional avatar).
 3. Optionally add a passkey from your account for passwordless sign-in — recommended once you're on a real HTTPS domain, since it's phishing-resistant in a way passwords aren't.
 4. Create a vault at `/vaults`, then upload individual `.md` files or drag in a whole exported Obsidian vault folder.
-5. Open a file and use the **Sharing** panel to grant a specific person (by email) or AI agent (by DID) read access. Nothing is shared by default.
+5. Open a file and use the **Sharing** panel to grant a specific person (by email) or AI agent (by DID) read access. Nothing is shared by default. Grantees see shared files under **Shared with you** on `/vaults` (read-only; no sharing panel).
 
 ## Connecting AI agents
 
@@ -148,7 +148,6 @@ Full build log, design decisions, and every bug found/fixed along the way: [`PRO
 - **Rate limiting and the agent challenge store are in-memory and single-instance.** Fine for one container (the only supported topology here); don't run multiple replicas behind a load balancer without moving both to shared storage (Postgres or Redis) first.
 - **No email delivery configured.** Email verification is disabled (`requireEmailVerification: false`); there's no password-reset-via-email flow. Fine for a small self-hosted deployment where you already know who's signing up.
 - **Open signup.** Anyone who can reach the URL can create an account.
-- **No "shared with me" web UI for human grantees.** MCP `list_files` does include ACL-shared files (with `access: "shared"`); the browser UI still only browses vaults you own.
 - **Migration `0001` was hand-authored** (no `drizzle-kit generate` in the authoring environment). Prefer `db:migrate`; if you already used `db:push` on a DB that matches `schema.ts`, you may not need it. Re-run `npm run db:generate` on a machine with Node when you next change the schema so the snapshot stays honest.
 - **Single Postgres instance, no read replicas/HA.** This is a personal/small-team self-host target, not a multi-region production service.
 - **The bundled Caddy overlay is single-node.** For anything beyond one host, use your own load-balanced TLS termination instead.
