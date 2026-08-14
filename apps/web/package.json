@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run build --workspace=@kya-os/id && next build",
     "start": "next start",
     "lint": "eslint",
     "auth:generate": "dotenv -e .env.local -- npx @better-auth/cli generate --config src/lib/auth.ts --output src/db/auth-schema.ts -y",
