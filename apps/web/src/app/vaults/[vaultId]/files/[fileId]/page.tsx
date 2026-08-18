@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getServerSession } from "@/lib/session";
 import { getReadableFile, listAclEntriesForFile } from "@/lib/vault/queries";
 import { readVaultFile } from "@/lib/vault/storage";
+import { recordAudit } from "@/lib/vault/acl";
 import { MarkdownViewer } from "@/components/MarkdownViewer";
 import { AclManager } from "./AclManager";
 
@@ -15,10 +16,26 @@ export default async function FilePage({
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
 
+  const principal = { type: "user" as const, userId: session.user.id };
   const readable = await getReadableFile(fileId, session.user.id);
-  if (!readable || readable.file.vaultId !== vaultId) notFound();
+  if (!readable || readable.file.vaultId !== vaultId) {
+    await recordAudit({
+      actor: principal,
+      action: "read",
+      allowed: false,
+      metadata: { via: "ui", requestedFileId: fileId, vaultId },
+    });
+    notFound();
+  }
 
   const { file, isOwner } = readable;
+  await recordAudit({
+    fileId,
+    actor: principal,
+    action: "read",
+    allowed: true,
+    metadata: { via: "ui" },
+  });
   const content = await readVaultFile(file.storageKey);
   const aclEntries = isOwner ? await listAclEntriesForFile(fileId) : [];
 

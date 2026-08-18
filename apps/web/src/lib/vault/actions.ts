@@ -126,9 +126,12 @@ export async function deleteFileAction(input: z.infer<typeof deleteFileSchema>) 
       .limit(1);
     if (!file || file.ownerId !== user.id) throw new ActionError("File not found");
 
+    // Audit while the vault_file row still exists — audit_log.file_id has a
+    // FK to vault_file.id, so inserting after delete fails and leaves the
+    // client with a generic error even though the file is already gone.
+    await recordAudit({ fileId, actor: { type: "user", userId: user.id }, action: "delete", allowed: true });
     await db.delete(vaultFile).where(eq(vaultFile.id, fileId));
     await deleteVaultFile(file.storageKey);
-    await recordAudit({ fileId, actor: { type: "user", userId: user.id }, action: "delete", allowed: true });
     revalidatePath(`/vaults/${file.vaultId}`);
   });
 }

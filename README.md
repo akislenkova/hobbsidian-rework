@@ -71,6 +71,15 @@ The `web` service's own port binds to `127.0.0.1` only by default (see `docker-c
 
 If you'd rather front this with your own reverse proxy (nginx, Traefik, a cloud load balancer, etc.) instead of the bundled Caddy, skip the `docker-compose.proxy.yml` overlay — just point your proxy at `web:3000` (or `127.0.0.1:3000` from the host) and terminate TLS yourself. `BETTER_AUTH_URL`/`NEXT_PUBLIC_APP_URL` still need to be the real `https://` URL either way.
 
+### Edge hosting (Hermes / existing nginx)
+
+Hobbsidian stays a **separate Docker Compose stack** — it is not folded into AEG EasyDeploy or Hermes user pods. On a DLR-DREAM / Hermes bench that already has nginx (or Caddy) terminating HTTPS:
+
+1. Give Hobbsidian a **dedicated hostname** (e.g. `vault.chrisr.ws` or `vault.dlr.com`), not a path under a per-user `*.hermes…` URL. Passkeys and MCP OAuth are origin-bound; a path proxy breaks them.
+2. Point that hostname at your existing edge and reverse-proxy to `web:3000` (or `127.0.0.1:3000`). Skip `docker-compose.proxy.yml` when the edge already does TLS.
+3. Set `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` to that exact `https://` origin **before** creating real accounts or passkeys, then rebuild `web` if you change `NEXT_PUBLIC_*`.
+4. Auth remains **Hobbsidian Better Auth** (email/password + passkeys). Portal SSO (LDAP/OIDC) stays at the Web Tool Portal — it does not log users into this vault in this release. Mitigate open signup by **network reachability** (internal-only / edge allowlist), not by sharing AEG JWTs.
+
 ## First-time setup
 
 1. **Apply the database schema** (required once on a fresh Postgres — `docker compose up` does not do this for you):
