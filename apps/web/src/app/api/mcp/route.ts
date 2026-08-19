@@ -55,7 +55,7 @@ const TOOLS = [
   {
     name: "list_files",
     description:
-      "List markdown files you can read: vaults you own plus files shared with you via ACL. Each row is {id, path, access} where access is \"owner\" or \"shared\".",
+      "List markdown files you can read: vaults you own plus files shared with you via ACL. Each row is {id, path, access, department} where access is \"owner\" or \"shared\" and department is optional Hermes-aligned metadata (engineering|operations|sales|legal|null).",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -73,7 +73,12 @@ const TOOLS = [
 async function handleToolsCall(userId: string, name: string, args: Record<string, unknown> | undefined) {
   if (name === "list_files") {
     const files = await listAccessibleFilesForUser(userId);
-    const rows = files.map((f) => ({ id: f.id, path: f.path, access: f.access }));
+    const rows = files.map((f) => ({
+      id: f.id,
+      path: f.path,
+      access: f.access,
+      department: f.department,
+    }));
     return { content: [{ type: "text", text: JSON.stringify(rows) }] };
   }
 

@@ -15,6 +15,13 @@
       "when": 1786480000000,
       "tag": "0001_agent_did_credentials",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1786650000000,
+      "tag": "0002_vault_department",
+      "breakpoints": true
     }
   ]
 }

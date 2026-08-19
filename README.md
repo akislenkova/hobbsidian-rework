@@ -87,17 +87,29 @@ Hobbsidian stays a **separate Docker Compose stack** — it is not folded into A
    ```bash
    cd apps/web
    # Point DATABASE_URL at your running Postgres (compose maps it to localhost:55432 by default)
-   npm run db:migrate   # preferred — applies drizzle/0000 + 0001
+   npm run db:migrate   # preferred — applies drizzle/0000 + 0001 + 0002
    # or: npm run db:push   # syncs schema.ts directly (fine for solo/dev)
    ```
 
-   Migration `0001_agent_did_credentials` upgrades the `agent` table for DID self-registration (`credential_id` / `public_key` / `counter`, nullable `registered_by_user_id`). Fresh installs need both `0000` and `0001`.
+   Migration `0001_agent_did_credentials` upgrades the `agent` table for DID self-registration (`credential_id` / `public_key` / `counter`, nullable `registered_by_user_id`). Migration `0002_vault_department` adds optional `vault.department`. Fresh installs need `0000`–`0002`.
 
 2. Sign up at `/sign-up` (first/last name, email, password, optional avatar).
 3. Optionally add a passkey from your account for passwordless sign-in — recommended once you're on a real HTTPS domain, since it's phishing-resistant in a way passwords aren't.
-4. Create a vault at `/vaults`, then upload individual `.md` files or drag in a whole exported Obsidian vault folder.
+4. Create a vault at `/vaults` (optionally tag it with a **department**: engineering / operations / sales / legal), then upload individual `.md` files or drag in a whole exported Obsidian vault folder.
 5. Open a file and use the **Sharing** panel to grant a specific person (by email) or AI agent (by DID) read access. Nothing is shared by default. Grantees see shared files under **Shared with you** on `/vaults` (read-only; no sharing panel).
 
+### Department tags ↔ Hermes RAG
+
+Vault `department` is **metadata only** — same rule as Hermes Enterprise RAG (`department` vs `acl_principals`). It does **not** open a file to everyone in that dept.
+
+| Hobbsidian vault.department | Hermes filing hint |
+|---|---|
+| `engineering` | `hermes:dept:engineering` |
+| `operations` | `hermes:dept:operations` |
+| `sales` | `hermes:dept:sales` |
+| `legal` | `hermes:dept:legal` |
+
+Use separate vaults (or folders) per department corpus, tag the vault, then grant the matching Hermes pod agent DID on the files that should enter that dept’s RAG. MCP `list_files` and agent `list-files` both return `department` so clients can filter.
 ## Connecting AI agents
 
 Two different mechanisms, for two different questions:

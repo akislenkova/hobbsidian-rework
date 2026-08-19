@@ -5,6 +5,10 @@ import { user } from "./auth-schema";
  * A vault is a top-level collection of markdown files owned by one user,
  * mirroring an Obsidian vault. ACLs are always scoped to a vault's files,
  * never to the vault as a whole — "per-file ACLs" is the whole point.
+ *
+ * `department` is optional Hermes-aligned metadata (engineering / operations /
+ * sales / legal). It does not grant access by itself — use it to group vaults
+ * and to hint `hermes:dept:*` filing when bridging into Enterprise RAG.
  */
 export const vault = pgTable("vault", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -12,6 +16,7 @@ export const vault = pgTable("vault", {
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  department: text("department"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

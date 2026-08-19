@@ -42,20 +42,37 @@ export async function listOwnedFilesForUser(userId: string) {
 export async function listAccessibleFilesForUser(userId: string) {
   const db = getDb();
   const owned = await db
-    .select({ id: vaultFile.id, vaultId: vaultFile.vaultId, path: vaultFile.path })
+    .select({
+      id: vaultFile.id,
+      vaultId: vaultFile.vaultId,
+      path: vaultFile.path,
+      department: vault.department,
+    })
     .from(vaultFile)
     .innerJoin(vault, eq(vaultFile.vaultId, vault.id))
     .where(eq(vault.ownerId, userId));
 
   const granted = await db
-    .select({ id: vaultFile.id, vaultId: vaultFile.vaultId, path: vaultFile.path })
+    .select({
+      id: vaultFile.id,
+      vaultId: vaultFile.vaultId,
+      path: vaultFile.path,
+      department: vault.department,
+    })
     .from(aclEntry)
     .innerJoin(vaultFile, eq(aclEntry.fileId, vaultFile.id))
+    .innerJoin(vault, eq(vaultFile.vaultId, vault.id))
     .where(and(eq(aclEntry.principalType, "user"), eq(aclEntry.userId, userId)));
 
   const byId = new Map<
     string,
-    { id: string; vaultId: string; path: string; access: "owner" | "shared" }
+    {
+      id: string;
+      vaultId: string;
+      path: string;
+      department: string | null;
+      access: "owner" | "shared";
+    }
   >();
   for (const f of owned) {
     byId.set(f.id, { ...f, access: "owner" });
@@ -118,6 +135,7 @@ export async function listSharedFilesForUser(userId: string) {
       path: vaultFile.path,
       title: vaultFile.title,
       vaultName: vault.name,
+      department: vault.department,
       ownerEmail: userTable.email,
     })
     .from(aclEntry)
@@ -179,9 +197,15 @@ export async function listAllAgents() {
 export async function listGrantedFilesForAgent(did: string) {
   const db = getDb();
   return db
-    .select({ id: vaultFile.id, path: vaultFile.path })
+    .select({
+      id: vaultFile.id,
+      path: vaultFile.path,
+      vaultId: vaultFile.vaultId,
+      department: vault.department,
+    })
     .from(aclEntry)
     .innerJoin(vaultFile, eq(aclEntry.fileId, vaultFile.id))
+    .innerJoin(vault, eq(vaultFile.vaultId, vault.id))
     .where(and(eq(aclEntry.agentDid, did), eq(aclEntry.principalType, "agent")))
     .orderBy(vaultFile.path);
 }

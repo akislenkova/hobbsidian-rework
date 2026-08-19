@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getServerSession } from "@/lib/session";
 import { listVaultsForUser, listSharedFilesForUser } from "@/lib/vault/queries";
+import { departmentLabel, isVaultDepartment } from "@/lib/vault/departments";
 import { CreateVaultForm } from "./CreateVaultForm";
 
 export default async function VaultsPage() {
@@ -26,7 +27,10 @@ export default async function VaultsPage() {
         {vaults.map((v) => (
           <li key={v.id}>
             <Link href={`/vaults/${v.id}`} className="block rounded border px-4 py-3 hover:bg-neutral-50">
-              {v.name}
+              <span className="font-medium">{v.name}</span>
+              <span className="mt-1 block text-sm text-neutral-500">
+                {departmentLabel(v.department && isVaultDepartment(v.department) ? v.department : null)}
+              </span>
             </Link>
           </li>
         ))}
@@ -44,7 +48,8 @@ export default async function VaultsPage() {
               >
                 <span className="font-medium">{f.path}</span>
                 <span className="mt-1 block text-sm text-neutral-500">
-                  {f.vaultName} · from {f.ownerEmail}
+                  {f.vaultName}
+                  {f.department ? ` · ${f.department}` : ""} · from {f.ownerEmail}
                 </span>
               </Link>
             </li>

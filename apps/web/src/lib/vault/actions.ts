@@ -9,6 +9,7 @@ import { user as userTable } from "@/db/auth-schema";
 import { getServerSession } from "@/lib/session";
 import { writeVaultFile, readVaultFile, deleteVaultFile } from "@/lib/vault/storage";
 import { checkReadAccess, recordAudit, assertValidAgentDid, AclError } from "@/lib/vault/acl";
+import { VAULT_DEPARTMENTS, isVaultDepartment } from "@/lib/vault/departments";
 
 class ActionError extends Error {}
 
@@ -40,16 +41,52 @@ async function requireUser() {
 
 const createVaultSchema = z.object({
   name: z.string().trim().min(1).max(200),
+  department: z
+    .union([z.enum(VAULT_DEPARTMENTS), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v && isVaultDepartment(v) ? v : null)),
 });
 
 export async function createVaultAction(input: z.infer<typeof createVaultSchema>) {
   return runAction(async () => {
     const user = await requireUser();
-    const { name } = createVaultSchema.parse(input);
+    const { name, department } = createVaultSchema.parse(input);
     const db = getDb();
-    const [created] = await db.insert(vault).values({ ownerId: user.id, name }).returning({ id: vault.id });
+    const [created] = await db
+      .insert(vault)
+      .values({ ownerId: user.id, name, department })
+      .returning({ id: vault.id });
     revalidatePath("/vaults");
     return created;
+  });
+}
+
+const updateVaultDepartmentSchema = z.object({
+  vaultId: z.string().uuid(),
+  department: z
+    .union([z.enum(VAULT_DEPARTMENTS), z.literal(""), z.null()])
+    .transform((v) => (v && isVaultDepartment(v) ? v : null)),
+});
+
+export async function updateVaultDepartmentAction(
+  input: z.infer<typeof updateVaultDepartmentSchema>,
+) {
+  return runAction(async () => {
+    const user = await requireUser();
+    const { vaultId, department } = updateVaultDepartmentSchema.parse(input);
+    const db = getDb();
+    const [owned] = await db
+      .select({ id: vault.id })
+      .from(vault)
+      .where(and(eq(vault.id, vaultId), eq(vault.ownerId, user.id)))
+      .limit(1);
+    if (!owned) throw new ActionError("Vault not found");
+    await db
+      .update(vault)
+      .set({ department, updatedAt: new Date() })
+      .where(eq(vault.id, vaultId));
+    revalidatePath("/vaults");
+    revalidatePath(`/vaults/${vaultId}`);
   });
 }
 
