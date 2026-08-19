@@ -96,7 +96,7 @@ Hobbsidian stays a **separate Docker Compose stack** — it is not folded into A
 2. Sign up at `/sign-up` (first/last name, email, password, optional avatar).
 3. Optionally add a passkey from your account for passwordless sign-in — recommended once you're on a real HTTPS domain, since it's phishing-resistant in a way passwords aren't.
 4. Create a vault at `/vaults` (optionally tag it with a **department**: engineering / operations / sales / legal), then upload individual `.md` files or drag in a whole exported Obsidian vault folder.
-5. Open a file and use the **Sharing** panel to grant a specific person (by email) or AI agent (by DID) read access. Nothing is shared by default. On the vault page, **Share every current file** writes one per-file ACL row for each file already in the vault (still not a vault-wide permission — new uploads need another share). Grantees see shared files under **Shared with you** on `/vaults` (read-only; no sharing panel).
+5. Open a file and use the **Sharing** panel to grant a specific person (by email) or AI agent (by DID) read access. Nothing is shared by default. On the vault page, **Share every current file** writes one per-file ACL row for each file already in the vault. **New uploads inherit** those principals (still one ACL row per file). Re-uploading an existing path keeps that file’s own ACL, so a per-file revoke sticks. Grantees see shared files under **Shared with you** on `/vaults` (read-only; no sharing panel).
 
 ### Department tags ↔ Hermes RAG
 

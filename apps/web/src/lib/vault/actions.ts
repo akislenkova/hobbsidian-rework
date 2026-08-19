@@ -1,7 +1,7 @@
 "use server";
 
 import { z, ZodError } from "zod";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { vault, vaultFile, aclEntry, agent } from "@/db/schema";
@@ -142,9 +142,87 @@ export async function uploadFileAction(input: z.infer<typeof uploadFileSchema>) 
     if (existing) await deleteVaultFile(existing.storageKey);
 
     await recordAudit({ fileId: file?.id, actor: { type: "user", userId: user.id }, action: "upload", allowed: true });
+
+    // New path only: copy unique principals already granted on sibling files.
+    // Re-upload of an existing path keeps that file's own ACL (revokes stick).
+    if (!existing && file?.id) {
+      await inheritSiblingAclToFile({
+        db,
+        vaultId,
+        fileId: file.id,
+        grantedByUserId: user.id,
+      });
+    }
+
     revalidatePath(`/vaults/${vaultId}`);
     return file;
   });
+}
+
+async function inheritSiblingAclToFile({
+  db,
+  vaultId,
+  fileId,
+  grantedByUserId,
+}: {
+  db: ReturnType<typeof getDb>;
+  vaultId: string;
+  fileId: string;
+  grantedByUserId: string;
+}) {
+  const siblingGrants = await db
+    .select({
+      principalType: aclEntry.principalType,
+      userId: aclEntry.userId,
+      agentDid: aclEntry.agentDid,
+    })
+    .from(aclEntry)
+    .innerJoin(vaultFile, eq(aclEntry.fileId, vaultFile.id))
+    .where(and(eq(vaultFile.vaultId, vaultId), ne(vaultFile.id, fileId)));
+
+  const seen = new Set<string>();
+  for (const grant of siblingGrants) {
+    const key =
+      grant.principalType === "user" ? `user:${grant.userId ?? ""}` : `agent:${grant.agentDid ?? ""}`;
+    if (!grant.userId && !grant.agentDid) continue;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    if (grant.principalType === "user" && grant.userId) {
+      await db
+        .insert(aclEntry)
+        .values({
+          fileId,
+          principalType: "user",
+          userId: grant.userId,
+          grantedByUserId,
+        })
+        .onConflictDoNothing();
+    } else if (grant.principalType === "agent" && grant.agentDid) {
+      await db
+        .insert(aclEntry)
+        .values({
+          fileId,
+          principalType: "agent",
+          agentDid: grant.agentDid,
+          grantedByUserId,
+        })
+        .onConflictDoNothing();
+    }
+
+    await recordAudit({
+      fileId,
+      actor: { type: "user", userId: grantedByUserId },
+      action: "grant",
+      allowed: true,
+      metadata: {
+        via: "upload-inherit",
+        principalType: grant.principalType,
+        userId: grant.userId,
+        agentDid: grant.agentDid,
+      },
+    });
+  }
 }
 
 const deleteFileSchema = z.object({ fileId: z.string().uuid() });

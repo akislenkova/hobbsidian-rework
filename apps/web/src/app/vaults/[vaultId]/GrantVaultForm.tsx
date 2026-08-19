@@ -23,7 +23,7 @@ export function GrantVaultForm({ vaultId, fileCount }: { vaultId: string; fileCo
       const result = await grantVaultAccessAction({ vaultId, principal });
       setValue("");
       setStatus(
-        `Wrote ${result.granted} per-file grant${result.granted === 1 ? "" : "s"}. New uploads are not included until you share again.`,
+        `Wrote ${result.granted} per-file grant${result.granted === 1 ? "" : "s"}. New uploads inherit those principals automatically.`,
       );
       router.refresh();
     } catch (err) {
@@ -37,8 +37,9 @@ export function GrantVaultForm({ vaultId, fileCount }: { vaultId: string; fileCo
     <section className="mb-8 rounded border px-4 py-3">
       <h2 className="text-sm font-medium">Share every current file</h2>
       <p className="mt-1 text-xs text-neutral-600">
-        Still deny-by-default per file — this just creates one ACL row for each of the {fileCount} file
-        {fileCount === 1 ? "" : "s"} already in the vault. It is not a vault-wide permission.
+        Still deny-by-default per file — this creates one ACL row for each of the {fileCount} file
+        {fileCount === 1 ? "" : "s"} already in the vault. Later uploads copy those same principals onto the
+        new file (re-uploads keep the existing file’s ACL).
       </p>
       <form onSubmit={handleSubmit} className="mt-3 flex flex-wrap items-center gap-2">
         <select
