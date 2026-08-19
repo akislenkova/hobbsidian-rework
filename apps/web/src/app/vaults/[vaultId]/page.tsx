@@ -4,6 +4,8 @@ import { getServerSession } from "@/lib/session";
 import { getOwnedVault, listFilesForVault } from "@/lib/vault/queries";
 import { UploadFileForm } from "./UploadFileForm";
 import { DeleteFileButton } from "./DeleteFileButton";
+import { VaultDepartmentForm } from "./VaultDepartmentForm";
+import { GrantVaultForm } from "./GrantVaultForm";
 
 export default async function VaultPage({ params }: { params: Promise<{ vaultId: string }> }) {
   const { vaultId } = await params;
@@ -20,7 +22,9 @@ export default async function VaultPage({ params }: { params: Promise<{ vaultId:
       <Link href="/vaults" className="text-sm text-neutral-500 underline">
         ← Your vaults
       </Link>
-      <h1 className="mb-8 mt-2 text-2xl font-semibold">{vault.name}</h1>
+      <h1 className="mb-2 mt-2 text-2xl font-semibold">{vault.name}</h1>
+      <VaultDepartmentForm vaultId={vaultId} department={vault.department} />
+      <GrantVaultForm vaultId={vaultId} fileCount={files.length} />
       <UploadFileForm vaultId={vaultId} />
       <ul className="mt-8 flex flex-col gap-2">
         {files.map((f) => (
