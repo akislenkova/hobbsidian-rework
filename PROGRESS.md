@@ -70,6 +70,8 @@ If you need to re-apply schema changes: `npm run db:migrate` (or `npm run db:pus
 
 14. **Department tags for Hermes RAG alignment** — optional `vault.department` (`engineering` / `operations` / `sales` / `legal`) with migration `0002`. UI on create + vault detail; MCP `list_files` and agent `list-files` return `department`. Explicitly **not** an ACL boundary (matches Hermes Enterprise RAG policy: `department` is metadata; `hermes:dept:*` / per-file DID grants remain the security gate). Docs table maps vault department → Hermes filing principal hint.
 
+15. **Share every current file** — vault-page convenience that inserts one per-file ACL row for each file already in the vault (human email or agent DID). Not a vault-wide grant: `checkReadAccess` still has no vault-level ACL, and new uploads are not included until you share again.
+
 ## Known rough edges / things to revisit
 
 - `apps/web/.env.local` and the repo-root `.env` have dev-only secrets (not committed to git — `.gitignore` covers both) — fine for local dev, must be regenerated before any real deployment (`BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD`).

@@ -242,6 +242,90 @@ export async function grantAccessAction(input: z.infer<typeof grantSchema>) {
       allowed: true,
       metadata: { principal },
     });
+    revalidatePath(`/vaults`);
+  });
+}
+
+const grantVaultSchema = z.object({
+  vaultId: z.string().uuid(),
+  principal: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("user"), email: z.string().email() }),
+    z.object({ type: z.literal("agent"), did: z.string() }),
+  ]),
+});
+
+/**
+ * Convenience: insert one per-file ACL row for every file currently in the
+ * vault. This is not a vault-wide grant — new uploads still need a fresh
+ * share (or another run of this action). Matches checkReadAccess: ACLs stay
+ * per-file.
+ */
+export async function grantVaultAccessAction(input: z.infer<typeof grantVaultSchema>) {
+  return runAction(async () => {
+    const user = await requireUser();
+    const { vaultId, principal } = grantVaultSchema.parse(input);
+    const db = getDb();
+
+    const [owned] = await db
+      .select({ id: vault.id })
+      .from(vault)
+      .where(and(eq(vault.id, vaultId), eq(vault.ownerId, user.id)))
+      .limit(1);
+    if (!owned) throw new ActionError("Vault not found");
+
+    let userId: string | null = null;
+    let agentDid: string | null = null;
+    if (principal.type === "user") {
+      const [target] = await db
+        .select({ id: userTable.id })
+        .from(userTable)
+        .where(eq(userTable.email, principal.email))
+        .limit(1);
+      if (!target) throw new ActionError("No user with that email");
+      userId = target.id;
+    } else {
+      assertValidAgentDid(principal.did);
+      const [registeredAgent] = await db
+        .select({ did: agent.did })
+        .from(agent)
+        .where(eq(agent.did, principal.did))
+        .limit(1);
+      if (!registeredAgent) throw new ActionError("Agent DID is not registered");
+      agentDid = principal.did;
+    }
+
+    const files = await db.select({ id: vaultFile.id }).from(vaultFile).where(eq(vaultFile.vaultId, vaultId));
+    let granted = 0;
+    for (const file of files) {
+      if (principal.type === "user" && userId) {
+        await db
+          .insert(aclEntry)
+          .values({ fileId: file.id, principalType: "user", userId, grantedByUserId: user.id })
+          .onConflictDoNothing();
+      } else if (agentDid) {
+        await db
+          .insert(aclEntry)
+          .values({
+            fileId: file.id,
+            principalType: "agent",
+            agentDid,
+            grantedByUserId: user.id,
+          })
+          .onConflictDoNothing();
+      }
+      await recordAudit({
+        fileId: file.id,
+        actor: { type: "user", userId: user.id },
+        action: "grant",
+        allowed: true,
+        metadata: { principal, via: "vault-bulk" },
+      });
+      granted += 1;
+    }
+
+    revalidatePath("/vaults");
+    revalidatePath(`/vaults/${vaultId}`);
+    return { granted };
   });
 }
 
